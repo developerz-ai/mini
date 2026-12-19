@@ -93,9 +93,9 @@ mini_secret() {
   # into `head -c 32` SIGPIPEs the producer (141) under `set -o pipefail` when
   # this function runs as a simple command.
   if [ -r /dev/urandom ]; then
-    raw=$(LC_ALL=C head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9')
+    raw=$(LC_ALL=C head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9') || die "could not generate a password"
   else
-    raw=$(LC_ALL=C openssl rand -base64 512 2>/dev/null | tr -dc 'A-Za-z0-9')
+    raw=$(LC_ALL=C openssl rand -base64 512 2>/dev/null | tr -dc 'A-Za-z0-9') || die "could not generate a password"
   fi
   pw=${raw:0:32}
   [ "${#pw}" -eq 32 ] || die "could not generate a password"

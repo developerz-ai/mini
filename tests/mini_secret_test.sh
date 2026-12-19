@@ -10,8 +10,8 @@
 #      once so a bookmarked login survives restarts);
 #   C) every call is made as a SIMPLE COMMAND with stdout redirected to a file,
 #      never inside $(), because that is how bin/mini:595 prints it. Under
-#      strict mode the generator pipeline's SIGPIPE is visible there; command
-#      substitution suppresses errexit and hides the defect.
+#      strict mode the generator pipeline's SIGPIPE is visible there. A fresh
+#      Bash process keeps parent status capture from suppressing errexit.
 #   D) when generation fails (tr stubbed to emit nothing) the call exits
 #      non-zero, names the failure on stderr and leaves no secret file.
 #
@@ -50,9 +50,15 @@ secret_file="${MINI_HOME}/secret"
 first="${TMP}/first.out"
 second="${TMP}/second.out"
 
+# Each invocation runs unguarded in a fresh strict shell. The parent may capture
+# its status without suppressing errexit inside mini_secret.
+run_secret() {
+  bash -euo pipefail -c 'source "$1"; mini_secret' _ "$MINI_BIN"
+}
+
 # A) the simple-command call: its rc is the function's rc.
 rc=0
-mini_secret > "$first" 2> "${TMP}/first.err" || rc=$?
+run_secret > "$first" 2> "${TMP}/first.err" || rc=$?
 if [ "$rc" -ne 0 ]; then
   fail "a simple-command call exited ${rc}: $(cat "${TMP}/first.err")"
 fi
@@ -98,7 +104,7 @@ pass 'a simple-command call returns 0 and writes exactly 32 alphanumerics to a 0
 
 # B) the second call reuses the same password, byte for byte.
 rc=0
-mini_secret > "$second" 2> "${TMP}/second.err" || rc=$?
+run_secret > "$second" 2> "${TMP}/second.err" || rc=$?
 if [ "$rc" -ne 0 ]; then
   fail "the second call exited ${rc}: $(cat "${TMP}/second.err")"
 fi
@@ -123,7 +129,7 @@ mkdir -p "$fail_home"
 bad_out="${TMP}/bad.out"
 bad_err="${TMP}/bad.err"
 rc=0
-( MINI_HOME="$fail_home" PATH="${gen_bin}:${PATH}" mini_secret ) > "$bad_out" 2> "$bad_err" || rc=$?
+MINI_HOME="$fail_home" PATH="${gen_bin}:${PATH}" run_secret > "$bad_out" 2> "$bad_err" || rc=$?
 if [ "$rc" -eq 0 ]; then
   fail 'generation failure exited 0'
 fi
@@ -137,5 +143,33 @@ if [ -s "$bad_out" ]; then
   fail 'generation failure printed a password'
 fi
 pass 'generation failure exits non-zero, names the error and writes no secret file'
+
+# A producer can fail after emitting enough valid output. Exercise both the
+# urandom reader and the openssl fallback, under strict and conditional calls.
+for generator in head openssl tr; do
+  for mode in strict conditional; do
+    rm -f "${gen_bin}/head" "${gen_bin}/openssl" "${gen_bin}/tr"
+    printf '%s\n' '#!/usr/bin/env bash' 'printf 12345678901234567890123456789012' 'exit 1' > "${gen_bin}/${generator}"
+    chmod 0755 "${gen_bin}/${generator}"
+    fail_home="${TMP}/fail-${generator}-${mode}"
+    rc=0
+    MINI_HOME="$fail_home" PATH="${gen_bin}:${PATH}" bash -euo pipefail -c '
+      source "$1"
+      if [ "$2" = openssl ]; then
+        function [ { if [[ "$*" == "-r /dev/urandom ]" ]]; then return 1; fi; builtin [ "$@"; }
+      fi
+      if [ "$3" = conditional ]; then
+        mini_secret || exit $?
+      else
+        mini_secret
+      fi
+    ' _ "$MINI_BIN" "$generator" "$mode" > "$bad_out" 2> "$bad_err" || rc=$?
+    [ "$rc" -ne 0 ] || fail "$generator $mode accepted output from a failed generator"
+    grep -qi 'could not generate a password' "$bad_err" || fail "$generator $mode omitted the diagnostic"
+    [ ! -e "${fail_home}/secret" ] || fail "$generator $mode wrote a secret file"
+    [ ! -s "$bad_out" ] || fail "$generator $mode printed a password"
+  done
+done
+pass 'failed generators with partial output are rejected in strict and conditional calls'
 
 printf 'PASS: mini_secret\n'
