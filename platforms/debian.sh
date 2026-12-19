@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # platforms/debian.sh — Debian, Ubuntu, Zorin, Mint, Pop!_OS, Raspberry Pi OS.
 #
-# A platform module implements five functions. To support another distro, copy
+# A platform module implements six functions. To support another distro, copy
 # this file and reimplement them — see platforms/README.md.
 #
 #   platform_name             human label
 #   platform_supported        0 if mini can run here
 #   platform_install_pkgs     install packages by name
 #   platform_install_cmd_for  print the install command for a command's package
+#   platform_sudo_fix_cmd     root-run command to install sudo and grant a group
 #   platform_bootstrap        everything mini needs before setup can run
 
 platform_name() { printf 'debian-family (%s)\n' "${OS_NAME:-unknown}"; }
@@ -49,6 +50,14 @@ platform_install_cmd_for() {
     *)         pkg="$1" ;;
   esac
   printf 'sudo apt install -y %s' "$pkg"
+}
+
+# Print — never run — the root-run command that recovers a host with no sudo.
+# doctor adds the 'as root:' prefix; the group grant must stay here: the group
+# is distro-specific and a plain 'apt install sudo' would leave the agent
+# still unable to escalate.
+platform_sudo_fix_cmd() {
+  printf 'apt-get install -y sudo && usermod -aG sudo %s' "$(id -un)"
 }
 
 platform_bootstrap() {

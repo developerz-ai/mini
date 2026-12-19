@@ -60,8 +60,8 @@ doctor_run() {
   detect_all
 
   # bin/mini dispatches doctor without load_platform, so the platform module is
-  # sourced here: the Host tools step needs platform_install_cmd_for to print
-  # fix lines. Same fallback as load_platform, but with no die — the Platform
+  # sourced here: the Privileges and Host tools steps need its fix-command
+  # helpers. Same fallback as load_platform, but with no die — the Platform
   # step below already reports unsupported distros, and doctor must still run
   # far enough to say so.
   local platform_mod="${MINI_PLATFORMS}/${OS_PLATFORM}.sh"
@@ -105,15 +105,15 @@ doctor_run() {
       d_fix "mini sudo" ;;
     none)
       d_fail "no sudo on this box — the agent cannot change anything system-wide"
-      d_fix "as root: apt-get install -y sudo && usermod -aG sudo $(id -un)" ;;
+      d_fix "as root: $(platform_sudo_fix_cmd)" ;;
   esac
 
   step "Dependencies"
   for cmd in curl awk sed grep; do
-    if has "$cmd"; then d_ok "$cmd"; else d_fail "$cmd missing"; d_fix "sudo apt install -y $cmd"; fi
+    if has "$cmd"; then d_ok "$cmd"; else d_fail "$cmd missing"; d_fix "$(platform_install_cmd_for "$cmd")"; fi
   done
   if has python3; then d_ok "python3 ${C_DIM}(better html→text for webfetch)${C_RESET}"
-  else d_warn "python3 missing — webfetch falls back to crude tag stripping"; d_fix "sudo apt install -y python3"; fi
+  else d_warn "python3 missing — webfetch falls back to crude tag stripping"; d_fix "$(platform_install_cmd_for python3)"; fi
 
   # Provider-independent checks: the same in local and remote mode, so they sit
   # above the remote early-return below.
