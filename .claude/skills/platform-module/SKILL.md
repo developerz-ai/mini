@@ -5,7 +5,7 @@ description: Adding a distro module and its prompt. Use for platforms, share/pro
 > House skill — owned by this repository's maintainers, and written from this repository's own evidence. Correct it in place; setup never overwrites a skill that exists.
 
 1. Map the distro in the `case` in `detect_os()` (`lib/detect.sh`) so it resolves to a platform id.
-2. Copy `platforms/debian.sh` to `platforms/<id>.sh` and reimplement the five functions: `platform_name`, `platform_supported`, `platform_install_pkgs`, `platform_install_cmd_for`, `platform_bootstrap`.
+2. Copy `platforms/debian.sh` to `platforms/<id>.sh` and reimplement the six functions: `platform_name`, `platform_supported`, `platform_install_pkgs`, `platform_install_cmd_for`, `platform_sudo_fix_cmd` (the root-run command that installs sudo and grants sudo access, printed as doctor's no-sudo fix), `platform_bootstrap`. Use `mini sudo` separately to configure passwordless sudo.
 3. Copy `share/prompts/debian.md` to `share/prompts/<id>.md` and rewrite it for the distro: package manager, init system, firewall, log locations, and its own failure modes. This file is what stops a small model reaching for `apt` on a box that never had it.
 4. Keep `platform_install_pkgs` idempotent — skip what is already installed — and never prompt; a package manager hangs forever on an unanswered question.
 5. Escalate with the module's own `_sudo` helper, never a bare `sudo`.

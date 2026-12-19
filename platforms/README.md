@@ -18,18 +18,23 @@ onto a platform id. Both files are picked up by name — no registry to update.
 
 ## The interface
 
-A module implements five functions:
+A module implements six functions:
 
 ```bash
 platform_name()          # human label, e.g. "debian-family (Ubuntu 24.04)"
 platform_supported()     # exit 0 if mini can run here
 platform_install_pkgs()  # install packages by name, idempotently
 platform_install_cmd_for()  # exact install command for the package that provides a command
+platform_sudo_fix_cmd()  # root-run command that installs sudo and grants sudo access here
 platform_bootstrap()     # everything mini needs before setup can run
 ```
 
 Rules that keep the modules interchangeable:
 
+- `platform_sudo_fix_cmd` prints the fix line for a host with no sudo: the
+  command to run as root, including the group grant for sudo access. Doctor
+  prints it, never runs it. Use `mini sudo` separately to configure passwordless
+  sudo.
 - `platform_install_pkgs` must be idempotent — skip what is already installed.
 - Never prompt. Package managers hang forever on an unanswered question.
 - Use `die` from `lib/common.sh` on unrecoverable failure; `warn` otherwise.
@@ -39,7 +44,7 @@ Rules that keep the modules interchangeable:
 
 1. Add the distro to the `case` in `detect_os()` (`lib/detect.sh`) so it maps to
    your platform id.
-2. Copy `platforms/debian.sh` to `platforms/<id>.sh` and reimplement the five
+2. Copy `platforms/debian.sh` to `platforms/<id>.sh` and reimplement the six
    functions.
 3. Copy `share/prompts/debian.md` to `share/prompts/<id>.md` and rewrite it for
    the distro — package manager, init system, firewall, log locations, and the

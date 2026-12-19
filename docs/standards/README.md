@@ -25,7 +25,7 @@ distillation for a contributor.
 |---|---|
 | `bin/mini` is the only product entry point; `bin/setup`, `bin/dev`, `bin/check`, `bin/stop` are dev workflow. | `CLAUDE.md` § Layout |
 | One concern per `lib/` file: `detect`, `models`, `ollama`, `opencode`, `doctor`, `common`. | `lib/` |
-| Distro logic lives in `platforms/<id>.sh` behind a five-function interface; a `lib/` file mentioning `apt` is a bug. | `platforms/README.md` |
+| Distro logic lives in `platforms/<id>.sh` behind a six-function interface; a `lib/` file mentioning `apt` is a bug. | `platforms/README.md` |
 | A doctor check prints the exact command that fixes it. | `lib/doctor.sh` |
 | A new tool is four parts: `share/tools/` script, `share/opencode-tools/` wrapper, a row in `share/prompts/base.md`, a check in `lib/doctor.sh`. | `CLAUDE.md` § Change recipes |
 | `share/models.tsv` rows run best to smallest, with a dated header; no reasoning models; the context column is the model's real context length. | `share/models.tsv`, `CLAUDE.md` § Change recipes |
