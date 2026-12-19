@@ -220,7 +220,8 @@ either as a tool call or a plain command on `PATH`.
 implements six functions. Doctor's Host tools step gets its missing-tool
 fix lines from `platform_install_cmd_for`, and the no-sudo fix line from
 `platform_sudo_fix_cmd`, which prints the root-run command that installs sudo
-and grants passwordless sudo on this distro. That is why nothing in `lib/`
+and grants sudo access on this distro. Use `mini sudo` separately to configure
+passwordless sudo. That is why nothing in `lib/`
 may mention a package manager — if it does, that is the bug. See
 [platforms/README.md](../platforms/README.md).
 

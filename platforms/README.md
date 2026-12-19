@@ -25,15 +25,16 @@ platform_name()          # human label, e.g. "debian-family (Ubuntu 24.04)"
 platform_supported()     # exit 0 if mini can run here
 platform_install_pkgs()  # install packages by name, idempotently
 platform_install_cmd_for()  # exact install command for the package that provides a command
-platform_sudo_fix_cmd()  # root-run command that installs sudo and grants passwordless sudo here
+platform_sudo_fix_cmd()  # root-run command that installs sudo and grants sudo access here
 platform_bootstrap()     # everything mini needs before setup can run
 ```
 
 Rules that keep the modules interchangeable:
 
-- `platform_sudo_fix_cmd` prints the complete fix line for a host with no
-  sudo: the command to run as root, including the group grant that makes sudo
-  passwordless on this distro. Doctor prints it, never runs it.
+- `platform_sudo_fix_cmd` prints the fix line for a host with no sudo: the
+  command to run as root, including the group grant for sudo access. Doctor
+  prints it, never runs it. Use `mini sudo` separately to configure passwordless
+  sudo.
 - `platform_install_pkgs` must be idempotent — skip what is already installed.
 - Never prompt. Package managers hang forever on an unanswered question.
 - Use `die` from `lib/common.sh` on unrecoverable failure; `warn` otherwise.

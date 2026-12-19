@@ -51,8 +51,17 @@ lacks() { # lacks <description> <needle> <haystack>
 
 put() { printf '%s\n' "$1"; }
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/mini-doctor-platform-test.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/mini-doctor-platform-test.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/python3" <<'STUB'
+#!/usr/bin/env bash
+printf 'called\n' >> "$PYTHON_CALLS"
+exit 1
+STUB
+chmod +x "$TMP/bin/python3"
+export PYTHON_CALLS="$TMP/python-calls"
+export PATH="$TMP/bin:$PATH"
 
 # ------------------------------------------------------- ownership rule ----
 
@@ -85,6 +94,7 @@ helpers_out="$(
     . "${REPO_ROOT}/lib/common.sh"
     # shellcheck disable=SC1091
     . "$DEBIAN"
+    id() { [ "$1" = '-un' ] && printf 'test-login\n'; }
     put "$(platform_install_cmd_for curl)"
     put "$(platform_install_cmd_for python3)"
     put "$(platform_install_cmd_for ss)"
@@ -103,9 +113,8 @@ expect "python3 fix installs python3" \
   'sudo apt install -y python3' "$helper_py"
 expect "ss fix is unchanged (byte for byte)" \
   'sudo apt install -y iproute2' "$helper_ss"
-contains "no-sudo fix installs sudo" 'apt-get install -y sudo' "$helper_sudo"
-contains "no-sudo fix grants the sudo group" 'usermod -aG sudo' "$helper_sudo"
-contains "no-sudo fix targets a concrete user" "$(id -un)" "$helper_sudo"
+expect "no-sudo fix installs sudo and grants access to the current user" \
+  'apt-get install -y sudo && usermod -aG sudo test-login' "$helper_sudo"
 
 # ------------------------------------------------------- doctor fix lines ----
 
@@ -129,6 +138,7 @@ CFG
     export NO_COLOR=1
     # shellcheck disable=SC1090
     . "$MINI_BIN"
+    id() { [ "$1" = '-un' ] && printf 'test-login\n'; }
 
     detect_all() {
       OS_ID='debian'; OS_LIKE='debian'; OS_NAME='Debian GNU/Linux 12'; OS_VERSION='12'
@@ -171,11 +181,9 @@ printf 'doctor fix lines when no sudo exists\n'
 nosudo_out="$(doctor_case none)"
 nosudo_section="$(section "$nosudo_out" 'Privileges')"
 contains "no sudo -> fix is printed" 'fix:' "$nosudo_section"
-contains "no sudo -> fix keeps the 'as root:' prefix" \
-  'fix: as root: apt-get install -y sudo && usermod -aG sudo' "$nosudo_section"
-contains "no sudo -> fix installs sudo" 'apt-get install -y sudo' "$nosudo_section"
-contains "no sudo -> fix grants the sudo group" 'usermod -aG sudo' "$nosudo_section"
-contains "no sudo -> fix names the current user" "$(id -un)" "$nosudo_section"
+expect "no sudo -> exact root fix targets the current user" \
+  '      fix: as root: apt-get install -y sudo && usermod -aG sudo test-login' \
+  "$(printf '%s\n' "$nosudo_section" | grep 'fix:')"
 lacks "no sudo -> no bare sudo that would hang on a tty" \
   'fix: sudo ' "$nosudo_section"
 
@@ -198,8 +206,11 @@ expect "grep fix is actionable" \
   "$(printf '%s\n' "$deps_section" | grep -m1 'fix:.*grep')"
 contains "python3 fix is actionable" \
   'fix: sudo apt install -y python3' "$deps_section"
-contains "no Python needed to compute the python3 fix" \
-  'python3' "$deps_section"
+if [ -e "$PYTHON_CALLS" ]; then
+  bad "doctor invoked Python while generating fixes"
+else
+  ok "doctor generates fixes without invoking Python"
+fi
 
 # The check set is unchanged: the three affected lines still exist in doctor,
 # and each branch still prints exactly one fix.
