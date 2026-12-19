@@ -88,13 +88,17 @@ mini_secret() {
     return 0
   fi
   ensure_dir "$MINI_HOME"
-  local pw
+  local raw pw
+  # Read a bounded sample first, then filter it. Filtering an unbounded stream
+  # into `head -c 32` SIGPIPEs the producer (141) under `set -o pipefail` when
+  # this function runs as a simple command.
   if [ -r /dev/urandom ]; then
-    pw=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)
+    raw=$(LC_ALL=C head -c 512 /dev/urandom | tr -dc 'A-Za-z0-9') || die "could not generate a password"
   else
-    pw=$(openssl rand -base64 24 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c 32)
+    raw=$(LC_ALL=C openssl rand -base64 512 2>/dev/null | tr -dc 'A-Za-z0-9') || die "could not generate a password"
   fi
-  [ -n "$pw" ] || die "could not generate a password"
+  pw=${raw:0:32}
+  [ "${#pw}" -eq 32 ] || die "could not generate a password"
   # Create it empty and locked down before anything is written into it.
   ( umask 077; : > "$f" )
   printf '%s\n' "$pw" > "$f"
