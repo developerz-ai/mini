@@ -66,4 +66,4 @@ Bash + `curl`/coreutils/`awk`/`sed`, opencode (agent runtime), ollama (model ser
 - Dense, imperative, table-heavy prose in `share/prompts/`: it is written for a 7B model on purpose.
 - `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_KEEP_ALIVE=30m`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0` and long provider timeouts: measured tuning (`CLAUDE.md` § What actually makes it work).
 - Work directly in the checkout with no git worktrees: a deliberate rule.
-- `tmp/dz/`, `.codegraph/`, `.mcp.json`, `.vscode/`, and the `.dz/` directory's own layout: platform or local tooling.
+- `tmp/dz/`, `.mcp.json`, `.vscode/`, and the `.dz/` directory's own layout: platform or local tooling.
