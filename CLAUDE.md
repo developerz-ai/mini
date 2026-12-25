@@ -27,6 +27,10 @@ shellcheck (lint).
 | State vs program files | State lives in `~/.cache/mini/` (`$MINI_HOME`); never write program files there (sole exception: `$MINI_HOME/tools`, copied from `share/tools`); never read or store state in the install root. |
 | No git worktrees | Work directly in this checkout. Subagents, if any, share it and split work into disjoint files. |
 
+## Finding code: ulsp
+
+Ask the `ulsp` MCP server before a grep and read loop: `explore` for where something is and how it works, `relations` for who calls it. Before you change a symbol run `impact`, and fix the cause its callers share. Grep stays right for strings, comments and config.
+
 ## Commands
 
 | Command | What |
